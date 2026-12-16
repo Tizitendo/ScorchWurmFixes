@@ -2,6 +2,7 @@ using System;
 using BepInEx;
 using EntityStates.Scorchling;
 using Logger;
+using Mono.Cecil;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using R2API.Utils;
@@ -83,8 +84,10 @@ public class ScorchWurmFixes : BaseUnityPlugin
     {
         ILCursor c = new(il);
 
+		// Any ScorchlingBreach field: the target body field was renamed (enemyCBody -> targetBody) in 1.5.x.
+		// The other breachPosition store reads characterBody, a property, so it can't match here.
 		if (c.TryGotoNext(MoveType.After,
-			x => x.MatchLdfld(typeof(ScorchlingBreach), nameof(ScorchlingBreach.enemyCBody)),
+			x => x.MatchLdfld(out FieldReference field) && field.DeclaringType.Name == nameof(ScorchlingBreach),
 			x => x.MatchCallOrCallvirt(typeof(CharacterBody).GetPropertyGetter(nameof(CharacterBody.footPosition))),
 			x => x.MatchStfld(typeof(ScorchlingBreach), nameof(ScorchlingBreach.breachPosition))
 		))
